@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String   @default("")
+  priceUsd    Float
+  // One console command per line. Use {player} for the buyer's username.
+  commands    String
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  orders      Order[]
+}
+
+model Order {
+  id         String   @id @default(cuid())
+  playerName String
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  method     String
+  txnId      String
+  // PENDING -> PROCESSING -> DELIVERED | FAILED ; PENDING -> REJECTED
+  status     String   @default("PENDING")
+  log        String   @default("")
+  createdAt  DateTime @default(now())
+  @@index([status])
+  @@unique([method, txnId])
+}
+
+model RateLimit {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+  @@index([key, createdAt])
+}
